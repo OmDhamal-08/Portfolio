@@ -1,0 +1,12 @@
+{% autoescape off %}New message from your portfolio
+
+Subject: {{ subject }}
+From:    {{ name }}
+Email:   {{ email }}
+Sent:    {{ sent_at|date:"j M Y, g:i A" }} (IST)
+
+{{ message }}
+
+---
+Press Reply to answer {{ name }} directly. They already received an automatic thank-you note.
+{% endautoescape %}
