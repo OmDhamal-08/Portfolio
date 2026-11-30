@@ -199,10 +199,25 @@ class ContactFormTests(TestCase):
         self.assertEqual(mail.outbox[0].reply_to, ['test@example.com'])
         self.assertEqual(mail.outbox[1].to, ['test@example.com'])
 
+    def test_emails_are_html_with_names_and_thanks_does_not_repeat_the_message(self):
+        from django.core import mail
+
+        self.client.post(reverse('contact'), self.data)
+        notification, thanks = mail.outbox
+        self.assertTrue(notification.from_email.startswith('Portfolio Contact Form <'))
+        self.assertTrue(thanks.from_email.startswith('Om Dhamal <'))
+        self.assertEqual(notification.alternatives[0][1], 'text/html')
+        self.assertIn('This is a test message from the contact form.', notification.body)
+        # The thank-you mentions the subject but does not echo the whole message back
+        self.assertIn('Hello there', thanks.body)
+        self.assertNotIn('This is a test message from the contact form.', thanks.body)
+        self.assertNotIn('This is a test message from the contact form.', thanks.alternatives[0][0])
+        self.assertIn('http://testserver/static/resume.pdf', thanks.body)
+
     def test_failed_send_keeps_the_text_and_offers_a_mailto_fallback(self):
         from unittest import mock
 
-        with mock.patch('portfolio_app.views.EmailMessage.send', side_effect=OSError('SMTP down')):
+        with mock.patch('portfolio_app.views.EmailMultiAlternatives.send', side_effect=OSError('SMTP down')):
             response = self.client.post(reverse('contact'), self.data)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "couldn't be sent")

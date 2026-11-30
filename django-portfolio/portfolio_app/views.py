@@ -1,12 +1,16 @@
 import json
 import logging
 from datetime import date
+from email.utils import formataddr, parseaddr
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.utils import timezone
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -59,28 +63,45 @@ def _gmail_link(subject='', body=''):
     return f'{GMAIL_COMPOSE_URL}&su={quote(subject)}&body={quote(body)}'
 
 
-def _send_contact_emails(name, email, subject, message):
-    """Email the message to me (reply goes straight to the visitor) and send them a copy."""
-    EmailMessage(
-        f'Portfolio contact: {subject}',
-        f'Name: {name}\nEmail: {email}\nSubject: {subject}\n\n{message}\n\n'
-        '---\nSent from the contact form on your portfolio. Reply to this email to answer.',
-        settings.DEFAULT_FROM_EMAIL,
-        [settings.CONTACT_EMAIL],
-        reply_to=[email],
-    ).send(fail_silently=False)
+def _sender(display_name):
+    """DEFAULT_FROM_EMAIL with a friendly name, e.g. "Om Dhamal <dhamalomm@gmail.com>"."""
+    _, address = parseaddr(settings.DEFAULT_FROM_EMAIL)
+    return formataddr((display_name, address or settings.DEFAULT_FROM_EMAIL))
 
+
+def _send_html_email(subject, template, context, from_email, to, reply_to=None):
+    """Send templates/emails/<template>.txt with an .html alternative."""
+    text = render_to_string(f'emails/{template}.txt', context)
+    html = render_to_string(f'emails/{template}.html', context)
+    message = EmailMultiAlternatives(subject, text, from_email, to, reply_to=reply_to)
+    message.attach_alternative(html, 'text/html')
+    message.send(fail_silently=False)
+
+
+def _send_contact_emails(request, name, email, subject, message):
+    """Email the message to me (Reply goes straight to the visitor), then thank the visitor."""
+    context = {
+        'name': name, 'email': email, 'subject': subject, 'message': message,
+        'sent_at': timezone.localtime(timezone.now(), ZoneInfo('Asia/Kolkata')),
+        'site_url': request.build_absolute_uri('/').rstrip('/'),
+        'projects_path': reverse('projects'),
+        'resume_path': static('resume.pdf'),
+        'linkedin_url': next(link['url'] for link in SOCIAL_LINKS if link['name'] == 'linkedin'),
+        'github_url': next(link['url'] for link in SOCIAL_LINKS if link['name'] == 'github'),
+    }
+    _send_html_email(
+        f'New message: {subject} (from {name})', 'contact_notification', context,
+        from_email=_sender('Portfolio Contact Form'), to=[settings.CONTACT_EMAIL], reply_to=[email],
+    )
     try:
-        EmailMessage(
-            'Thanks for your message',
-            f'Hi {name},\n\nThanks for reaching out through my portfolio. I have your message and will '
-            f'reply soon.\n\nYour message:\n{subject}\n\n{message}\n\nBest regards,\nOm Dhamal',
-            settings.DEFAULT_FROM_EMAIL,
-            [email],
-        ).send(fail_silently=False)
+        # A short thank-you, not a copy of their whole message.
+        _send_html_email(
+            'Thanks for reaching out - Om Dhamal', 'contact_thanks', context,
+            from_email=_sender('Om Dhamal'), to=[email], reply_to=[settings.CONTACT_EMAIL],
+        )
     except Exception:
-        # The important email already reached me; a failed copy is not worth an error page.
-        logger.exception('Could not send the confirmation copy to %s', email)
+        # The important email already reached me; a failed thank-you is not worth an error page.
+        logger.exception('Could not send the thank-you email to %s', email)
 
 
 def contact(request):
@@ -97,7 +118,7 @@ def contact(request):
             cache.set(rate_key, attempts + 1, 15 * 60)
             data = form.cleaned_data
             try:
-                _send_contact_emails(data['name'], data['email'], data['subject'], data['message'])
+                _send_contact_emails(request, data["name"], data["email"], data["subject"], data["message"])
             except Exception:
                 # There is no database, so never pretend the message was saved.
                 logger.exception('Contact form email failed for %s', data['email'])

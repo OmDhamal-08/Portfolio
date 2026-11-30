@@ -1,0 +1,15 @@
+{% autoescape off %}Hi {{ name }},
+
+Thanks for reaching out! I've received your message about "{{ subject }}" and I'll get back to you within 1-2 days.
+
+In the meantime:
+- My projects: {{ site_url }}{{ projects_path }}
+- My resume: {{ site_url }}{{ resume_path }}
+
+Best regards,
+Om Dhamal
+Backend, AI & ML Engineer - Pune, India
+{{ site_url }}
+LinkedIn: {{ linkedin_url }}
+GitHub: {{ github_url }}
+{% endautoescape %}
