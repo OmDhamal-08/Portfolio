@@ -14,7 +14,10 @@
   --accent-hover: #172E6E;  /* darker navy for hover */
   --accent-soft: #E8EDF8;   /* light navy for tag/badge backgrounds */
   --on-accent: #FFFFFF;     /* text on navy */
-  --success: #16A34A;       /* "Open to internships" dot only */
+  --success: #16A34A;       /* "Open to work" dot only */
+  --band: #1E3A8A;          /* call-to-action band background */
+  --on-band: #FFFFFF;       /* text on the band */
+  --band-muted: #E8EDF8;    /* secondary text on the band */
 
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
   --radius-sm: 8px;
@@ -293,9 +296,11 @@ select.input {
 .timeline-date { font-size: 13px; color: var(--text-muted); } /* --text-light fails AA contrast for text */
 
 /* Full-width navy call-to-action */
-.cta-band { background: var(--accent); color: var(--on-accent); }
-.cta-band h2 { color: var(--on-accent); }
-.cta-band p { color: var(--accent-soft); }
+.cta-band { background: var(--band); color: var(--on-band); }
+.cta-band h2 { color: var(--on-band); }
+.cta-band p { color: var(--band-muted); }
+.btn-on-band { color: var(--on-band); border-color: var(--band-muted); }
+.btn-on-band:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--on-band); }
 
 /* Rich text from the |rich_text filter */
 .prose-rich { max-width: 70ch; }
@@ -377,3 +382,18 @@ html.intro .intro-screen {
   background: var(--accent); transform: scaleX(0); transform-origin: left center;
 }
 .intro-role { margin-top: 16px; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; color: var(--text-muted); opacity: 0; }
+
+/* =========================================================
+   Page transitions (View Transitions API, pure CSS).
+   Pages cross-fade and the nav stays put. Browsers without
+   support simply navigate normally.
+   ========================================================= */
+@view-transition { navigation: auto; }
+.site-nav { view-transition-name: site-nav; }
+::view-transition-old(root) { animation: page-out 0.18s ease both; }
+::view-transition-new(root) { animation: page-in 0.32s var(--ease) both; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

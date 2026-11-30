@@ -5,9 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{% block title %}Om Dhamal | Backend, AI & ML Engineer{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}Om Dhamal - Computer Engineering student building Django and FastAPI backends, machine learning projects and AI agents.{% endblock %}" />
-    <meta property="og:title" content="{% block og_title %}Om Dhamal | Portfolio{% endblock %}" />
-    <meta property="og:description" content="Projects, case studies and the learning journey of Om Dhamal." />
+    <link rel="canonical" href="{{ page_url }}" />
+
+    <!-- Link previews (LinkedIn, WhatsApp, X, Slack...) -->
+    <meta property="og:site_name" content="Om Dhamal" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ page_url }}" />
+    <meta property="og:title" content="{% block og_title %}Om Dhamal | Backend, AI & ML Engineer{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}Projects, case studies and skills of Om Dhamal: Django and FastAPI backends, AI agents and machine learning.{% endblock %}" />
+    <meta property="og:image" content="{{ site_url }}{% static 'images/og-card.png' %}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Om Dhamal, Backend, AI and ML Engineer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="{{ site_url }}{% static 'images/og-card.png' %}" />
     <meta name="theme-color" content="#FFFFFF" />
     <link rel="icon" href="{% static 'images/profile.svg' %}" type="image/svg+xml" />
 
